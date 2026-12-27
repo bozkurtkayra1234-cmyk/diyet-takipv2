@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Kayra Fit &amp; Diyet</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #121926;
+      --card-2: #182234;
+      --text: #eef2f7;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-2: #38bdf8;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: rgba(255,255,255,0.09);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px 14px 92px;
+      line-height: 1.45;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .top {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
+    }
+    h1 { font-size: 20px; margin: 0; }
+    .sub { font-size: 12px; color: var(--muted); }
+    .date-bar {
+      display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+      background: var(--card); border: 1px solid var(--border);
+      padding: 10px; border-radius: 14px; margin-bottom: 12px;
+    }
+    .tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      margin-bottom: 12px;
+    }
+    .tab {
+      background: var(--card); border: 1px solid var(--border);
+      color: var(--muted); padding: 10px 6px; border-radius: 12px;
+      font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .tab.active {
+      background: rgba(34,197,94,0.16); color: #86efac;
+      border-color: rgba(34,197,94,0.45);
+    }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; margin-bottom: 12px;
+    }
+    .label { font-size: 12px; color: var(--muted); }
+    .val { font-size: 22px; font-weight: 800; margin-top: 2px; }
+    .ok { color: var(--accent); }
+    .warn { color: var(--warn); }
+    .bad { color: var(--danger); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, textarea, select, button {
+      border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text);
+      padding: 10px 12px; font-size: 14px; font-family: inherit;
+    }
+    input, textarea { width: 100%; }
+    textarea { min-height: 84px; resize: vertical; }
+    .row > input, .row > select { flex: 1; min-width: 110px; }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #052e16; border: none; }
+    button.info { background: rgba(56,189,248,0.16); color: #7dd3fc; }
+    button.danger { background: rgba(239,68,68,0.16); color: #fca5a5; }
+    .item {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .item:last-child { border-bottom: none; }
+    .bars { display: grid; gap: 8px; margin-top: 8px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    .track { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .fill { height: 100%; background: var(--accent); border-radius: 999px; }
+    .hidden { display: none; }
+    .pill {
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: rgba(56,189,248,0.14); color: #7dd3fc;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Kayra Fit &amp; Diyet</h1>
+        <div class="sub">1.90 m · 113 kg · Hedef: Kas koruyarak yağ yakımı (2.150–2.400 kcal · ~200g P)</div>
+      </div>
+      <span class="pill" id="statusPill">Yerel Kayıt</span>
+    </div>
+
+    <div class="date-bar">
+      <button onclick="shiftDay(-1)">← Önceki</button>
+      <input type="date" id="datePicker" style="max-width:170px;" onchange="changeDate(this.value)" />
+      <button onclick="shiftDay(1)">Sonraki →</button>
+      <button class="info" onclick="goToday()">Bugün</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="overview" onclick="setTab('overview')">Özet</button>
+      <button class="tab" data-tab="meals" onclick="setTab('meals')">Öğünler</button>
+      <button class="tab" data-tab="workout" onclick="setTab('workout')">İdman</button>
+      <button class="tab" data-tab="history" onclick="setTab('history')">Geçmiş</button>
+    </div>
+
+    <!-- ÖZET -->
+    <section id="tab-overview">
+      <div class="grid">
+        <div class="card" style="margin:0;">
+          <div class="label">Alınan Kalori</div>
+          <div class="val" id="ovKcal">0</div>
+          <div class="sub" id="ovTarget">Hedef: 2.300 kcal</div>
+        </div>
+        <div class="card" style="margin:0;">
+          <div class="label">Tahmini Net Açık</div>
+          <div class="val ok" id="ovDeficit">0</div>
+          <div class="sub" id="ovBurn">Toplam harcama: ~3.050 kcal</div>
+        </div>
+        <div class="card" style="margin:0;">
+          <div class="label">Su Takibi</div>
+          <div class="val" id="ovWater">0 / 12 bardak</div>
+          <div class="row" style="margin-top:8px;">
+            <button class="primary" onclick="addWater(1)">+250 ml</button>
+            <button onclick="addWater(-1)">-1</button>
+          </div>
+        </div>
+        <div class="card" style="margin:0;">
+          <div class="label">Sabah Kilosu</div>
+          <div class="row" style="margin-top:6px;">
+            <input id="weightInput" type="number" step="0.1" placeholder="kg" onchange="setWeight(this.value)" />
+          </div>
+          <div class="sub" style="margin-top:6px;">İdman yakımı: <span id="ovWorkout">0 kcal</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">Makro Dengesi</div>
+        <div class="bars">
+          <div>
+            <div class="bar-head"><span>Protein</span><span id="pText">0 / 200 g</span></div>
+            <div class="track"><div class="fill" id="pBar" style="width:0%"></div></div>
+          </div>
+          <div>
+            <div class="bar-head"><span>Karbonhidrat</span><span id="cText">0 / 160 g</span></div>
+            <div class="track"><div class="fill" id="cBar" style="width:0%;background:#38bdf8;"></div></div>
+          </div>
+          <div>
+            <div class="bar-head"><span>Yağ</span><span id="fText">0 / 75 g</span></div>
+            <div class="track"><div class="fill" id="fBar" style="width:0%;background:#f59e0b;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">Koç Notu</div>
+        <div id="coachNote" style="margin-top:6px;font-size:14px;"></div>
+      </div>
+    </section>
+
+    <!-- ÖĞÜNLER -->
+    <section id="tab-meals" class="hidden">
+      <div class="card">
+        <div class="label" style="margin-bottom:8px;">Tek Tek Öğün Ekle</div>
+        <div class="row" style="margin-bottom:8px;">
+          <select id="mSlot" style="max-width:140px;">
+            <option>Kahvaltı</option>
+            <option>Öğle / Fırın</option>
+            <option>Ara Öğün</option>
+            <option>Akşam</option>
+            <option>Gece</option>
+          </select>
+          <input id="mName" placeholder="Örn: 250g fırın tavuk göğsü" />
+        </div>
+        <div class="row">
+          <input id="mKcal" type="number" placeholder="kcal" />
+          <input id="mP" type="number" step="0.1" placeholder="Protein (g)" />
+          <input id="mC" type="number" step="0.1" placeholder="Karb (g)" />
+          <input id="mF" type="number" step="0.1" placeholder="Yağ (g)" />
+          <button class="primary" onclick="addMeal()">Ekle</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="top">
+          <div class="label">Bu Günün Öğünleri</div>
+          <button class="info" onclick="copyDaySummary()">Sohbete Kopyala</button>
+        </div>
+        <div id="mealList"></div>
+      </div>
+    </section>
+
+    <!-- İDMAN -->
+    <section id="tab-workout" class="hidden">
+      <div class="card">
+        <div class="label" style="margin-bottom:8px;">İdman Kaydı (SS Özetini Buraya Yapıştır)</div>
+        <div class="row" style="margin-bottom:8px;">
+          <input id="wTitle" placeholder="Örn: İtiş / Göğüs-Omuz (1 sa 18 dk)" />
+          <input id="wKcal" type="number" placeholder="Aktif kcal" style="max-width:130px;" />
+        </div>
+        <textarea id="wNotes" placeholder="SS'ten çıkan hareketler, set/tekrar, nabız, adım sayısı..."></textarea>
+        <div class="row" style="margin-top:8px;">
+          <button class="primary" onclick="saveWorkout()">İdmanı Kaydet</button>
+          <input id="baseBurnInput" type="number" placeholder="Günlük tahmini harcama (3050)" style="max-width:220px;" onchange="setBaseBurn(this.value)" />
+        </div>
+      </div>
+    </section>
+
+    <!-- GEÇMİŞ & YEDEK -->
+    <section id="tab-history" class="hidden">
+      <div class="card">
+        <div class="label" style="margin-bottom:8px;">Kayıtlı Günler</div>
+        <div id="historyList"></div>
+      </div>
+      <div class="card">
+        <div class="label" style="margin-bottom:8px;">Yedekle / Geri Yükle (JSON)</div>
+        <div class="row" style="margin-bottom:8px;">
+          <button class="info" onclick="exportJson()">JSON İndir</button>
+          <button onclick="document.getElementById('importFile').click()">JSON Yükle</button>
+          <input id="importFile" type="file" accept="application/json" class="hidden" onchange="importJson(event)" />
+        </div>
+        <div class="sub">Veriler cihazında tutulur; telefon değiştirirken JSON ile taşıyabilirsin.</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "kayra_fit_v2";
+    const TODAY = new Date().toISOString().slice(0, 10);
+
+    const makeEmptyDay = (dateStr) => ({
+      date: dateStr,
+      weight: dateStr === "2026-12-27" ? 113 : "",
+      water: 0,
+      baseBurn: 3050,
+      targetKcal: 2300,
+      meals: [],
+      workout: { title: "", kcal: 0, notes: "" }
+    });
+
+    function loadStore() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (raw && raw.days) return raw;
+      } catch {}
+      const seed = makeEmptyDay("2026-12-27");
+      seed.water = 6;
+      seed.workout = { title: "Kuvvet Antrenmanı (1 sa 18 dk)", kcal: 508, notes: "İlk gün kaydı" };
+      seed.meals = [
+        { id: 1, slot: "Kahvaltı", name: "2 tam buğday ekmek, 2 yumurta omlet, 10g lor, 60g hindi füme", kcal: 355, p: 31.5, c: 26, f: 13.5 },
+        { id: 2, slot: "Öğle / Fırın", name: "500g tavuk, 3 küçük patates, sebzeler + yağ", kcal: 1285, p: 128.1, c: 83, f: 49.1 },
+        { id: 3, slot: "Akşam", name: "200g Sek Skyr + meyve + 10g granola", kcal: 275, p: 24, c: 36, f: 3.5 },
+        { id: 4, slot: "Gece", name: "Yoğurt + Komagene ~200g paket çiğ köfte", kcal: 480, p: 19, c: 75, f: 10 }
+      ];
+      return {
+        currentDate: Object.keys(seed.date === TODAY ? {} : {}).length ? TODAY : (TODAY >= "2026-12-27" ? TODAY : "2026-12-27"),
+        days: { "2026-12-27": seed }
+      };
+    }
+
+    let store = loadStore();
+    if (!store.days[store.currentDate]) {
+      store.days[store.currentDate] = makeEmptyDay(store.currentDate);
+    }
+
+    function saveStore() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      render();
+    }
+
+    function curDay() {
+      if (!store.days[store.currentDate]) {
+        store.days[store.currentDate] = makeEmptyDay(store.currentDate);
+      }
+      return store.days[store.currentDate];
+    }
+
+    function setTab(name) {
+      document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      ["overview", "meals", "workout", "history"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+      });
+    }
+
+    function changeDate(val) {
+      if (!val) return;
+      store.currentDate = val;
+      curDay();
+      saveStore();
+    }
+
+    function shiftDay(delta) {
+      const d = new Date(store.currentDate + "T12:00:00");
+      d.setDate(d.getDate() + delta);
+      store.currentDate = d.toISOString().slice(0, 10);
+      curDay();
+      saveStore();
+    }
+
+    function goToday() {
+      store.currentDate = TODAY;
+      curDay();
+      saveStore();
+    }
+
+    function addMeal() {
+      const slot = document.getElementById("mSlot").value;
+      const name = document.getElementById("mName").value.trim();
+      const kcal = Number(document.getElementById("mKcal").value || 0);
+      const p = Number(document.getElementById("mP").value || 0);
+      const c = Number(document.getElementById("mC").value || 0);
+      const f = Number(document.getElementById("mF").value || 0);
+      if (!name || !kcal) return;
+      curDay().meals.push({ id: Date.now(), slot, name, kcal, p, c, f });
+      ["mName", "mKcal", "mP", "mC", "mF"].forEach(id => document.getElementById(id).value = "");
+      saveStore();
+    }
+
+    function removeMeal(id) {
+      const d = curDay();
+      d.meals = d.meals.filter(m => m.id !== id);
+      saveStore();
+    }
+
+    function addWater(delta) {
+      const d = curDay();
+      d.water = Math.max(0, (d.water || 0) + delta);
+      saveStore();
+    }
+
+    function setWeight(v) {
+      curDay().weight = v === "" ? "" : Number(v);
+      saveStore();
+    }
+
+    function setBaseBurn(v) {
+      const n = Number(v);
+      if (n > 1000) {
+        curDay().baseBurn = n;
+        saveStore();
+      }
+    }
+
+    function saveWorkout() {
+      const d = curDay();
+      d.workout = {
+        title: document.getElementById("wTitle").value.trim(),
+        kcal: Number(document.getElementById("wKcal").value || 0),
+        notes: document.getElementById("wNotes").value.trim()
+      };
+      saveStore();
+    }
+
+    function copyDaySummary() {
+      const d = curDay();
+      const sum = d.meals.reduce((a, m) => ({
+        kcal: a.kcal + m.kcal, p: a.p + m.p, c: a.c + m.c, f: a.f + m.f
+      }), { kcal: 0, p: 0, c: 0, f: 0 });
+      const lines = [
+        `Tarih: ${d.date} | Kilo: ${d.weight || "-"} kg | Su: ${d.water} bardak`,
+        `Toplam: ${Math.round(sum.kcal)} kcal | P: ${Math.round(sum.p)}g · K: ${Math.round(sum.c)}g · Y: ${Math.round(sum.f)}g`,
+        `İdman: ${d.workout.title || "-"} (${d.workout.kcal || 0} kcal)`,
+        "Öğünler:",
+        ...d.meals.map(m => `- [${m.slot}] ${m.name}: ${m.kcal} kcal (P ${m.p}g, K ${m.c}g, Y ${m.f}g)`)
+      ].join("\n");
+      navigator.clipboard?.writeText(lines);
+      document.getElementById("statusPill").textContent = "Kopyalandı";
+      setTimeout(() => document.getElementById("statusPill").textContent = "Yerel Kayıt", 1800);
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(store, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `kayra-fit-yedek-${TODAY}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJson(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && parsed.days) {
+            store = parsed;
+            saveStore();
+          }
+        } catch {}
+      };
+      reader.readAsText(file);
+    }
+
+    function render() {
+      const d = curDay();
+      document.getElementById("datePicker").value = store.currentDate;
+
+      const sum = d.meals.reduce((a, m) => ({
+        kcal: a.kcal + m.kcal, p: a.p + m.p, c: a.c + m.c, f: a.f + m.f
+      }), { kcal: 0, p: 0, c: 0, f: 0 });
+
+      const burn = d.baseBurn || 3050;
+      const deficit = burn - sum.kcal;
+
+      document.getElementById("ovKcal").textContent = Math.round(sum.kcal) + " kcal";
+      document.getElementById("ovTarget").textContent = `Hedef: ${d.targetKcal || 2300} kcal`;
+      document.getElementById("ovBurn").textContent = `Toplam harcama: ~${burn} kcal`;
+      document.getElementById("ovWater").textContent = `${d.water || 0} / 12 bardak`;
+      document.getElementById("ovWorkout").textContent = `${d.workout?.kcal || 0} kcal`;
+      document.getElementById("weightInput").value = d.weight ?? "";
+
+      const defEl = document.getElementById("ovDeficit");
+      defEl.textContent = (deficit >= 0 ? "-" : "+") + Math.abs(Math.round(deficit)) + " kcal";
+      defEl.className = "val " + (deficit >= 500 ? "ok" : deficit >= 0 ? "warn" : "bad");
+
+      const pct = (v, t) => Math.min(100, Math.round((v / t) * 100));
+      document.getElementById("pText").textContent = `${Math.round(sum.p)} / 200 g`;
+      document.getElementById("cText").textContent = `${Math.round(sum.c)} / 160 g`;
+      document.getElementById("fText").textContent = `${Math.round(sum.f)} / 75 g`;
+      document.getElementById("pBar").style.width = pct(sum.p, 200) + "%";
+      document.getElementById("cBar").style.width = pct(sum.c, 160) + "%";
+      document.getElementById("fBar").style.width = pct(sum.f, 75) + "%";
+
+      const note = document.getElementById("coachNote");
+      if (sum.p >= 180 && deficit >= 500 && deficit <= 1050) {
+        note.textContent = "Kas koruma + yağ yakımı bandındasın. 22:00 sonrası mutfağı kapatıp uykuyu koruman yeterli.";
+      } else if (deficit < 200) {
+        note.textContent = "Açık daraldı (yağ/atıştırmalık kontrolü yap). Yarın sprey yağı ölçülü tut ve NEAT yürüyüşü ekle.";
+      } else {
+        note.textContent = "Günü tamamladıkça protein hedefini (~200g) ve su tüketimini doldur.";
+      }
+
+      const mealList = document.getElementById("mealList");
+      mealList.innerHTML = d.meals.length ? d.meals.map(m => `
+        <div class="item">
+          <div>
+            <div class="sub">${m.slot}</div>
+            <div><strong>${m.name}</strong></div>
+            <div class="sub">${m.kcal} kcal · P ${m.p}g · K ${m.c}g · Y ${m.f}g</div>
+          </div>
+          <button class="danger" onclick="removeMeal(${m.id})">Sil</button>
+        </div>
+      `).join("") : `<div class="sub">Bu gün için henüz öğün girilmemiş.</div>`;
+
+      document.getElementById("wTitle").value = d.workout?.title || "";
+      document.getElementById("wKcal").value = d.workout?.kcal || "";
+      document.getElementById("wNotes").value = d.workout?.notes || "";
+      document.getElementById("baseBurnInput").value = burn;
+
+      const dates = Object.keys(store.days).sort().reverse();
+      document.getElementById("historyList").innerHTML = dates.map(dt => {
+        const item = store.days[dt];
+        const k = (item.meals || []).reduce((s, m) => s + m.kcal, 0);
+        const p = (item.meals || []).reduce((s, m) => s + m.p, 0);
+        return `
+          <div class="item">
+            <div>
+              <div><strong>${dt}</strong> ${item.weight ? `· ${item.weight} kg` : ""}</div>
+              <div class="sub">${Math.round(k)} kcal · P ${Math.round(p)}g · İdman ${item.workout?.kcal || 0} kcal</div>
+            </div>
+            <button onclick="changeDate('${dt}');setTab('overview');">Aç</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    render();
+  </script>
+</body>
+</html>
