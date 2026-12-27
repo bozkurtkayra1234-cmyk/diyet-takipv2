@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Diyet &amp; İdman Takibi</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --card-2: #192232;
+      --text: #eef2f7;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: rgba(255,255,255,0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 16px 96px;
+      line-height: 1.45;
+    }
+    .wrap { max-width: 640px; margin: 0 auto; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 2px; }
+    .ok { color: var(--accent); }
+    .warn { color: var(--warn); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, select, button {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      font-size: 14px;
+      background: var(--card-2);
+      color: var(--text);
+    }
+    input { flex: 1; min-width: 120px; }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #052e16; border: none; }
+    button.danger { background: rgba(239,68,68,0.16); color: #fca5a5; }
+    .meal {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border); gap: 8px;
+    }
+    .meal:last-child { border-bottom: none; }
+    .small { font-size: 12px; color: var(--muted); }
+    .pill {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      background: rgba(34,197,94,0.14); color: #86efac; font-size: 12px; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+      <h1>Günlük Diyet &amp; İdman</h1>
+      <span class="pill" id="curfewPill">22:00 Kapanış Aktif</span>
+    </div>
+    <div class="sub" id="dateSub">27 Aralık 2026 · Yerel kayıt (localStorage)</div>
+
+    <div class="grid">
+      <div class="card" style="margin:0;">
+        <div class="kpi-label">Alınan Kalori</div>
+        <div class="kpi-val" id="kcalVal">0</div>
+        <div class="small" id="macroVal">P: 0g · K: 0g · Y: 0g</div>
+      </div>
+      <div class="card" style="margin:0;">
+        <div class="kpi-label">Net Açık (Tahmini)</div>
+        <div class="kpi-val ok" id="deficitVal">0</div>
+        <div class="small" id="burnVal">Harcama: ~3.050 kcal</div>
+      </div>
+      <div class="card" style="margin:0;">
+        <div class="kpi-label">Su Takibi</div>
+        <div class="kpi-val" id="waterVal">0 / 8 bardak</div>
+        <div class="row" style="margin-top:8px;">
+          <button class="primary" onclick="addWater(1)">+250 ml</button>
+          <button onclick="addWater(-1)">-1</button>
+        </div>
+      </div>
+      <div class="card" style="margin:0;">
+        <div class="kpi-label">Aktif İdman</div>
+        <div class="kpi-val" id="workoutVal">508 kcal</div>
+        <div class="small">Kuvvet · 1 sa 18 dk</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="kpi-label">Dengeleme Önerisi</div>
+      <div id="adviceText" style="margin-top:6px;font-size:14px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="kpi-label" style="margin-bottom:8px;">Hızlı Ekle</div>
+      <div class="row">
+        <button onclick="addPreset('Sek Skyr (200g)', 130, 22, 8, 0.5)">+ Skyr</button>
+        <button onclick="addPreset('200g Sade Çiğ Köfte', 365, 7, 67, 6.5)">+ Çiğ Köfte</button>
+        <button onclick="addPreset('Sprey Yağ (~3g)', 27, 0, 0, 3)">+ Sprey</button>
+        <button onclick="addPreset('Tavuk + Sebze Tepsi', 1285, 128, 83, 49)">+ Tepsi</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="kpi-label" style="margin-bottom:8px;">Öğün Ekle</div>
+      <div class="row">
+        <input id="mName" placeholder="Öğün adı" />
+        <input id="mKcal" type="number" placeholder="kcal" style="max-width:95px;" />
+        <input id="mP" type="number" placeholder="P (g)" style="max-width:75px;" />
+        <button class="primary" onclick="addCustom()">Ekle</button>
+      </div>
+      <div id="mealList" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="row" style="justify-content:space-between;">
+      <button onclick="resetDefault()">Varsayılana Dön</button>
+      <button class="danger" onclick="clearMeals()">Öğünleri Temizle</button>
+    </div>
+  </div>
+
+  <script>
+    const KEY = "diyet_pwa_v1";
+    const DEFAULT_STATE = {
+      water: 4,
+      workoutKcal: 508,
+      baseBurn: 3050,
+      meals: [
+        { id: 1, name: "Kahvaltı + Fırın Tepsisi + Skyr + Yoğurt", kcal: 2030, p: 194, c: 145, y: 67 },
+        { id: 2, name: "200g Sade Çiğ Köfte", kcal: 365, p: 7, c: 67, y: 6.5 }
+      ]
+    };
+
+    function load() {
+      try {
+        return JSON.parse(localStorage.getItem(KEY)) || structuredClone(DEFAULT_STATE);
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+    let state = load();
+
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      render();
+    }
+
+    function addPreset(name, kcal, p, c, y) {
+      state.meals.push({ id: Date.now(), name, kcal, p, c, y });
+      save();
+    }
+
+    function addCustom() {
+      const name = document.getElementById("mName").value.trim();
+      const kcal = Number(document.getElementById("mKcal").value || 0);
+      const p = Number(document.getElementById("mP").value || 0);
+      if (!name || !kcal) return;
+      state.meals.push({ id: Date.now(), name, kcal, p, c: 0, y: 0 });
+      document.getElementById("mName").value = "";
+      document.getElementById("mKcal").value = "";
+      document.getElementById("mP").value = "";
+      save();
+    }
+
+    function removeMeal(id) {
+      state.meals = state.meals.filter(m => m.id !== id);
+      save();
+    }
+
+    function addWater(d) {
+      state.water = Math.max(0, state.water + d);
+      save();
+    }
+
+    function clearMeals() {
+      state.meals = [];
+      save();
+    }
+
+    function resetDefault() {
+      state = structuredClone(DEFAULT_STATE);
+      save();
+    }
+
+    function render() {
+      const sum = state.meals.reduce((a, m) => ({
+        kcal: a.kcal + m.kcal, p: a.p + m.p, c: a.c + m.c, y: a.y + m.y
+      }), { kcal: 0, p: 0, c: 0, y: 0 });
+
+      const deficit = state.baseBurn - sum.kcal;
+      document.getElementById("kcalVal").textContent = Math.round(sum.kcal) + " kcal";
+      document.getElementById("macroVal").textContent =
+        `P: ${Math.round(sum.p)}g · K: ${Math.round(sum.c)}g · Y: ${Math.round(sum.y)}g`;
+      document.getElementById("burnVal").textContent = `Harcama: ~${state.baseBurn} kcal`;
+      document.getElementById("workoutVal").textContent = state.workoutKcal + " kcal";
+      document.getElementById("waterVal").textContent = `${state.water} / 12 bardak`;
+
+      const defEl = document.getElementById("deficitVal");
+      defEl.textContent = (deficit >= 0 ? "-" : "+") + Math.abs(Math.round(deficit)) + " kcal";
+      defEl.className = "kpi-val " + (deficit >= 450 ? "ok" : deficit >= 0 ? "warn" : "danger");
+
+      const adv = document.getElementById("adviceText");
+      if (deficit < 0) {
+        adv.textContent = `Hedefin ${Math.abs(Math.round(deficit))} kcal üzerindesin. Yarın sprey yağı 1-2 sn azalt, 22:00 sonrası mutfağı kapat ve gün içine ~2.500 adım ekle.`;
+      } else if (deficit < 450) {
+        adv.textContent = `Açık biraz dar (~${Math.round(deficit)} kcal). Yarın gece atıştırması yapmazsan yağ yakımı hızlanır.`;
+      } else {
+        adv.textContent = `Harika denge (~${Math.round(deficit)} kcal açık). Protein tabanını koru, bol su iç.`;
+      }
+
+      const list = document.getElementById("mealList");
+      list.innerHTML = state.meals.length ? state.meals.map(m => `
+        <div class="meal">
+          <div>
+            <div>${m.name}</div>
+            <div class="small">${m.kcal} kcal · P ${m.p}g</div>
+          </div>
+          <button class="danger" onclick="removeMeal(${m.id})">Sil</button>
+        </div>
+      `).join("") : `<div class="small">Henüz öğün yok.</div>`;
+    }
+
+    render();
+  </script>
+</body>
+</html>
